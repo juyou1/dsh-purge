@@ -96,7 +96,7 @@ test("真实仓库：checkRepo() 应零问题（版本/README/release-notes/docs
 
 test("真实仓库：package.json 的 test / check:docs 脚本与任务约定一致，且版本未被改动", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-  assert.equal(pkg.version, "1.1.79");
+  assert.equal(pkg.version, "1.1.80");
   assert.equal(pkg.scripts.test, "node --test");
   assert.equal(pkg.scripts["check:docs"], "node scripts/check-docs.mjs");
   // 原有脚本保留

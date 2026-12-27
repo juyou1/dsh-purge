@@ -1,3 +1,23 @@
+# 1.1.80
+
+## 中文
+
+- 版本 **1.1.80**。P0–P2 工程加固（基于社区版对比评审），版本号首次领先 1.1.79：
+  - **P0**：`test/` 离线 `node:test` 套件（212 用例）；`scripts/check-docs.mjs` 文档门禁、`scripts/check-patches.mjs` 补丁表校验；CI（`ci.yml` + 修复后的 `release.yml`，守卫改为本仓库并加 `verify` 前置任务）；`lib/update-integrity.js`（Git tree blob SHA-1 逐文件校验，未通过不覆盖）；`lib/maintenance-lock.js` 跨进程维护锁（接入 `applyPatchesAllHosts`）。
+  - **P1**：`lib/audit.js` 审计日志（`audit.jsonl` 轮转 + 脱敏）；`lib/probe.js` 运行时探针；`lib/selfcheck.js` 分层自检（14 层覆盖 82 条补丁）；`lib/refusal-shapes.js` + 默认关闭的 `lib/refusal-retry.js`；`lib/inject-scope.js`（预设/模型/会话/层范围控制）；`lib/compaction-guard.js`（默认 off，匿名计数 + `extractHandoff`）；zip 解包硬化（路径/设备名/ADS 拒绝、条目与大小上限）。
+  - **P2**：`AGENTS.md`、`docs/troubleshooting.md`、`docs/community-attribution.md`、`lib/patch-registry.js`。
+  - **CLI**：`selfcheck` / `probe` / `audit` / `doctor` / `lock-status` 子命令。
+  - `npm test` 改为跨平台的 `node --test`（自动发现 `test/*.test.mjs`）。
+
+## English
+
+- **1.1.80**. P0–P2 engineering hardening (community-review driven); first version ahead of 1.1.79:
+  - **P0**: offline `node:test` suite (212 tests); `scripts/check-docs.mjs` docs gate, `scripts/check-patches.mjs`; CI (`ci.yml` + fixed `release.yml` guard + `verify` job); `lib/update-integrity.js` (Git tree blob SHA-1 verification, no overwrite before passing); `lib/maintenance-lock.js` cross-process maintenance lock wired into `applyPatchesAllHosts`.
+  - **P1**: `lib/audit.js` (rotating, sanitized `audit.jsonl`); `lib/probe.js` runtime probe; `lib/selfcheck.js` layered selfcheck (14 layers over 82 patches); `lib/refusal-shapes.js` + opt-in `lib/refusal-retry.js`; `lib/inject-scope.js` (preset/model/session/layer scope); `lib/compaction-guard.js` (default off); zip-extract hardening.
+  - **P2**: `AGENTS.md`, `docs/troubleshooting.md`, `docs/community-attribution.md`, `lib/patch-registry.js`.
+  - **CLI**: `selfcheck` / `probe` / `audit` / `doctor` / `lock-status`.
+  - `npm test` now uses portable `node --test` auto-discovery.
+
 # 1.1.79
 
 ## 中文
