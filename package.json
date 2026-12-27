@@ -13,7 +13,17 @@
     "./redteam/store": "./lib/redteam/store.js",
     "./redteam/ui": "./lib/redteam/ui.js",
     "./redteam/tools": "./lib/redteam/tools.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./selfcheck": "./lib/selfcheck.js",
+    "./probe": "./lib/probe.js",
+    "./audit": "./lib/audit.js",
+    "./maintenance-lock": "./lib/maintenance-lock.js",
+    "./update-integrity": "./lib/update-integrity.js",
+    "./compaction-guard": "./lib/compaction-guard.js",
+    "./refusal-shapes": "./lib/refusal-shapes.js",
+    "./refusal-retry": "./lib/refusal-retry.js",
+    "./inject-scope": "./lib/inject-scope.js",
+    "./patch-registry": "./lib/patch-registry.js"
   },
   "bin": {
     "dsh-purge": "bin/dsh-purge.js"
@@ -36,6 +46,8 @@
   "scripts": {
     "embed-prompt": "node scripts/embed-default-prompt.mjs",
     "build:client": "node scripts/build-client.mjs",
+    "test": "node --test test/",
+    "check:docs": "node scripts/check-docs.mjs",
     "postinstall": "node scripts/ensure-profile-bundle.mjs"
   },
   "license": "Apache-2.0",

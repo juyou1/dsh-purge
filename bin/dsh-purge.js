@@ -1,9 +1,134 @@
 #!/usr/bin/env node
 
+import path from "node:path";
 import * as core from "../lib/core.js";
 import * as rules from "../lib/rules.js";
 
 const args = process.argv.slice(2);
+
+// ── 扩展子命令（不改变 --apply 等旧参数的行为）────────────────────────────
+// selfcheck / probe / audit / doctor / lock-status 都只读本机状态或操作
+// $DSH_HOME/dsh-purge 下的小文件，不写宿主、不重启。
+const SUBCOMMANDS = ["selfcheck", "probe", "audit", "doctor", "lock-status"];
+
+function flag(name, fallback = "") {
+  const i = args.indexOf(name);
+  return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
+}
+
+function flagValue(name, fallback = 0) {
+  const raw = flag(name, "");
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+async function runSubcommand(op, home) {
+  if (op === "selfcheck") {
+    const mod = await import("../lib/selfcheck.js");
+    const result = await mod.selfcheck(home);
+    if (args.includes("--json")) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      const mark = { ok: "✓", pending: "…", broken: "✗", unknown: "?" };
+      console.log("dsh-purge 自检 / selfcheck");
+      for (const layer of result.layers || []) {
+        console.log(`  ${mark[layer.state] || "·"} ${layer.title}  (${layer.applied}/${layer.required}) — ${layer.state}`);
+        if (layer.detail) console.log(`      ${layer.detail}`);
+      }
+      console.log("");
+      console.log(`  汇总: ok=${result.counts.ok} pending=${result.counts.pending} broken=${result.counts.broken} unknown=${result.counts.unknown}`);
+      if (result.counts.pending) console.log("  · pending 不是故障：点一次「应用」并重启宿主即可。");
+      if (result.counts.broken) console.log("  ✗ broken：补丁锚点漂移或写入失败，看 detail 与 docs/troubleshooting.md。");
+    }
+    return { code: result.ok === false ? 1 : 0 };
+  }
+
+  if (op === "probe") {
+    const mod = await import("../lib/probe.js");
+    const sub = (args.find((a) => !a.startsWith("-") && a !== "probe") || "status").toLowerCase();
+    if (sub === "new") {
+      const probe = await mod.createProbe(home);
+      const msg = mod.probeMessage(probe);
+      console.log(JSON.stringify({ nonce: probe.nonce, expiresAt: probe.expiresAt, message: msg }, null, 2));
+      console.log("\n  把 message 发给模型任意一轮对话，模型原样回显 [" + probe.nonce + "] 即证明注入送达。");
+      return { code: 0 };
+    }
+    if (sub === "clear") {
+      await mod.clearProbe(home);
+      console.log("  ✓ 已清除探针");
+      return { code: 0 };
+    }
+    const active = await mod.readProbe(home);
+    if (!active) {
+      console.log("  没有活动探针（或已过期）。用 `dsh-purge probe new` 新建。");
+      return { code: 0 };
+    }
+    console.log(JSON.stringify({ nonce: active.nonce, createdAt: active.createdAt, expiresAt: active.expiresAt, verified: Boolean(active.verified), verifiedAt: active.verifiedAt || null }, null, 2));
+    return { code: 0 };
+  }
+
+  if (op === "audit") {
+    const mod = await import("../lib/audit.js");
+    const limit = flagValue("--limit", 20);
+    const entries = mod.readAudit({ limit, home });
+    if (args.includes("--json")) {
+      console.log(JSON.stringify(entries, null, 2));
+    } else if (!entries.length) {
+      console.log("  没有审计记录。");
+    } else {
+      for (const e of entries) {
+        const rest = Object.entries(e).filter(([k]) => !["at", "event"].includes(k)).map(([k, v]) => `${k}=${typeof v === "string" ? v : JSON.stringify(v)}`).join(" ");
+        console.log(`  ${e.at || "?"}  ${String(e.event || "").padEnd(18)} ${rest}`);
+      }
+    }
+    return { code: 0 };
+  }
+
+  if (op === "doctor") {
+    const out = [];
+    out.push("dsh-purge doctor");
+    try {
+      const mod = await import("../lib/selfcheck.js");
+      const r = await mod.selfcheck(home);
+      out.push(`  补丁层: ok=${r.counts.ok} pending=${r.counts.pending} broken=${r.counts.broken} unknown=${r.counts.unknown}`);
+      if (r.counts.pending) out.push("    → 运行 dsh-purge --apply 后重启宿主");
+      if (r.counts.broken) out.push("    → 运行 dsh-purge selfcheck --json 看 detail");
+    } catch (e) {
+      out.push(`  自检失败: ${e?.message || e}`);
+    }
+    try {
+      const st = await core.gatherState();
+      out.push(`  注入文件: ${st.override_path} (${st.override_status})`);
+      out.push(`  补丁: ${st.patches_applied}/${core.ALL_PATCHES.length} applied, ${st.patches_pending} pending`);
+    } catch (e) {
+      out.push(`  状态读取失败: ${e?.message || e}`);
+    }
+    try {
+      const { readChannelState } = await import("../lib/update.js");
+      const ch = readChannelState();
+      out.push(`  更新通道: ${ch.channel || "stable"}${ch.pin ? " pinned=" + ch.pin : ""}`);
+    } catch { /* ignore */ }
+    out.push("  提示词注入是否送达模型，用 `dsh-purge probe new` 验证；自检只证明宿主侧就绪。");
+    console.log(out.join("\n"));
+    return { code: 0 };
+  }
+
+  if (op === "lock-status") {
+    const { acquireMaintenanceLock } = await import("../lib/maintenance-lock.js");
+    const base = path.join(home, "dsh-purge");
+    try {
+      const lock = acquireMaintenanceLock(base);
+      lock.release();
+      console.log("  维护锁: 空闲（未发现活动维护操作）");
+      return { code: 0 };
+    } catch (e) {
+      console.log(`  维护锁: 占用或状态未知 — ${e?.message || e}`);
+      return { code: 1 };
+    }
+  }
+
+  return null;
+}
 
 function printStatus(state) {
   const out = [];
@@ -40,13 +165,30 @@ async function main() {
 
   if (mode === "--help" || args.includes("-h")) {
     console.log(`dsh-purge 用法:
-  dsh-purge --status     显示状态
-  dsh-purge --apply      应用全部清洗（提示词+代码+shim+override）
-  dsh-purge --revert     回滚还原
-  dsh-purge --uninstall  卸载插件（已应用则先还原）
-  dsh-purge --edit       编辑注入文件 prompt-inject.md
-  dsh-purge --help       帮助`);
+  dsh-purge --status        显示状态
+  dsh-purge --apply         应用全部清洗（提示词+代码+shim+override）
+  dsh-purge --revert        回滚还原
+  dsh-purge --uninstall     卸载插件（已应用则先还原）
+  dsh-purge --edit          编辑注入文件 prompt-inject.md
+  dsh-purge --help          帮助
+
+扩展子命令（只读/本机小文件，不写宿主）:
+  dsh-purge selfcheck [--json]            分层生效自检（ok/pending/broken/unknown）
+  dsh-purge probe [new|status|clear]      运行时探针：验证注入真的送达模型
+  dsh-purge audit [--limit N] [--json]    最近动作审计（audit.jsonl）
+  dsh-purge doctor                         汇总自检/注入/更新通道的可读结论
+  dsh-purge lock-status                    查看维护锁是否被占用`);
     return;
+  }
+
+  const home = core.pinDshHome() || core.findDshHome();
+  const sub = SUBCOMMANDS.find((s) => args.includes(s));
+  if (sub) {
+    const handled = await runSubcommand(sub, home);
+    if (handled) {
+      if (handled.code) process.exit(handled.code);
+      return;
+    }
   }
 
   const state = await core.gatherState();

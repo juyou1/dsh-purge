@@ -1,3 +1,17 @@
+# 1.1.79
+
+## 中文
+
+- 版本 **1.1.79**。适配 **DSH 0.3.0-rc.5**：`core.js` 追加 0.3.0 兼容锚点与新文件目标（沙箱/审批、编辑观察门、重复提醒、system prompt 替换、压缩/挂起恢复等），旧 0.2.1 锚点保留。
+- 插件来源仓库统一指向 **juyou1/dsh-purge**：包元数据、更新源（`lib/update.js`）、演练台默认仓库与安装引导。
+- 文档门禁与离线单测基线：`npm test`、`npm run check:docs`。
+
+## English
+
+- **1.1.79**. Adapted to **DSH 0.3.0-rc.5**: `core.js` appends 0.3.0 compatibility anchors and new file targets (sandbox/approval, edit-observation gate, repeat reminders, system prompt replacement, compaction/hang recovery); old 0.2.1 anchors are kept.
+- Plugin source now points to **juyou1/dsh-purge**: package metadata, updater (`lib/update.js`), drill default repo, and install guidance.
+- Docs gate and offline test baseline: `npm test`, `npm run check:docs`.
+
 # 1.1.78
 
 ## 中文
