@@ -111,7 +111,7 @@ test("常量与工具顺序：导出合理的默认值与平台解压器列表",
   assert.equal(typeof extractZipArchive, "function");
   assert.ok(Array.isArray(unzipTools("win32")) && unzipTools("win32").includes("node"));
   assert.ok(Array.isArray(unzipTools("linux")) && unzipTools("linux").includes("node"));
-  assert.equal(unzipTools("win32")[0], "tar");
+  assert.equal(unzipTools("win32")[0], "node");
   assert.equal(unzipTools(undefined).length >= 1, true);
 });
 
