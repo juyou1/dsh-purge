@@ -6,27 +6,48 @@ on:
       - master
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.repository }}
   cancel-in-progress: false
 
 jobs:
-  release:
-    if: github.repository == 'YuJunZhiXue/dsh-purge'
+  # 发布前门禁：语法检查 + 离线单测 + 文档/版本一致性。不写任何东西。
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Syntax-check plugin entry
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax-check plugin sources
         run: |
           node --check lib/index.js
           node --check lib/core.js
           node --check lib/reapply.js
+          node --check lib/update.js
           node --input-type=module -e "import './lib/index.js'"
+
+      - name: Offline tests
+        run: npm test
+
+      - name: Docs and version gate
+        run: npm run check:docs
+
+  release:
+    # 只有本 fork 的仓库才发布 Release；上游/他人的 fork 不触发。
+    if: github.repository == 'juyou1/dsh-purge'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Publish GitHub Release
         env:
@@ -59,4 +80,4 @@ jobs:
           fi
           test -s "$zip"
           gh release upload "$tag" "$zip" --clobber
-          echo "published https://github.com/YuJunZhiXue/dsh-purge/releases/tag/${tag}"
+          echo "published https://github.com/juyou1/dsh-purge/releases/tag/${tag}"

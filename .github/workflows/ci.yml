@@ -1,0 +1,33 @@
+name: CI
+
+# 每次 push 与 PR 都在 Node 22 上跑离线门禁：语法检查、单测、文档/版本一致性。
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax-check plugin sources
+        run: |
+          node --check lib/index.js
+          node --check lib/core.js
+          node --check lib/reapply.js
+          node --check lib/update.js
+          node --input-type=module -e "import './lib/index.js'"
+
+      - name: Offline tests
+        run: npm test
+
+      - name: Docs and version gate
+        run: npm run check:docs
