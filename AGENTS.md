@@ -36,7 +36,7 @@ DSH 在本机做什么由宿主决定，模型答不答由模型决定。排障�
 | `lib/patch-registry.js` + `scripts/check-patches.mjs` | `node scripts/check-patches.mjs` 校验补丁表形状，退出码非零即失败 |
 | `client.js` `scripts/patch-client-dock.mjs` `scripts/build-client.mjs` | 侧栏 UI 与其构建/嵌入脚本（体积大，非必要别手改） |
 | `presets/` `cordis.patch.yml` | 插件自己的预设与 Cordis 注入声明 |
-| `test/` `scripts/check-docs.mjs` | `node --test test/` 离线单测；文档与版本一致性门禁 |
+| `test/` `scripts/check-docs.mjs` | `npm test`（即 `node --test`，自动发现 test/*.test.mjs）离线单测；文档与版本一致性门禁 |
 | `docs/troubleshooting.md` `docs/community-attribution.md` | 排障手册、社区来源署名 |
 | `LICENSE` `LICENSE-COMMERCIAL.md` `NOTICE` | 许可证与署名（见 §7） |
 
@@ -161,7 +161,7 @@ DSH 在本机做什么由宿主决定，模型答不答由模型决定。排障�
    可选补丁锚点未命中不挡应用；`strictFiles` 的未命中会记为失败。
 3. 添加补丁后必须跑的检查：
    - `node --check lib/core.js`、`node scripts/check-patches.mjs`（元数据形状；**不验证锚点命中**）。
-   - `node --test test/patch-registry.test.mjs` 以及全套 `node --test test/`。
+   - `node --test test/patch-registry.test.mjs` 以及全套 `node --test`。
    - 真机验证只能在你自己的安装上进行：`dsh-purge --status` → `--apply` → 重启 → `selfcheck`；不要用真实 `~/.dsh` 做破坏性测试。
 4. 若补丁属于升级链合并显示，把 id 加进 `PATCH_DISPLAY_GROUPS`（可选，纯展示）；不要改 `ALL_PATCHES` 的组成方式。
 5. 锚点是 DSH 宿主源码片段，官方升级常改原文。新锚点宁窄勿宽；拿不准就不写宽泛的 `replaceAll` 短串，避免误改无关代码。
@@ -175,7 +175,7 @@ $node = "C:\Users\pc\AppData\Local\Programs\DeepSeek Harness\resources\runtime\p
 $repo = "C:\Users\pc\Desktop\DPH\work\dsh-purge"
 & $node "$repo\scripts\check-patches.mjs"     # 补丁表元数据，退出码 0 通过
 & $node --test "$repo\test\patch-registry.test.mjs"
-& $node --test "$repo\test\"                   # 全套离线单测（注意目录分隔符与末尾斜杠）
+& $node --test                               # 全套离线单测（在仓库目录内运行，自动发现 test/）
 & $node "$repo\scripts\check-docs.mjs"        # 版本/文档门禁（p0-docs 提供）
 & $node --check "$repo\lib\core.js"; & $node --check "$repo\lib\index.js"; & $node --check "$repo\bin\dsh-purge.js"
 ```

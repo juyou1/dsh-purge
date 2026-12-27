@@ -14,7 +14,7 @@ function baseDocs() {
     pkg: {
       version: "9.9.9",
       dshTarget: "1.2.3-rc.4",
-      scripts: { test: "node --test test/", "check:docs": "node scripts/check-docs.mjs" },
+      scripts: { test: "node --test", "check:docs": "node scripts/check-docs.mjs" },
     },
     releaseNotes: "# 9.9.9\n\n## English\n- entry\n\n# 9.9.8\n- older\n",
     readme: "# dsh-purge\n\n**9.9.9**\n\nTargets DSH 1.2.3-rc.4.\n",
@@ -97,7 +97,7 @@ test("真实仓库：checkRepo() 应零问题（版本/README/release-notes/docs
 test("真实仓库：package.json 的 test / check:docs 脚本与任务约定一致，且版本未被改动", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.equal(pkg.version, "1.1.79");
-  assert.equal(pkg.scripts.test, "node --test test/");
+  assert.equal(pkg.scripts.test, "node --test");
   assert.equal(pkg.scripts["check:docs"], "node scripts/check-docs.mjs");
   // 原有脚本保留
   for (const name of ["embed-prompt", "build:client", "postinstall"]) assert.equal(typeof pkg.scripts[name], "string", `原有脚本 ${name} 不应被删除`);
